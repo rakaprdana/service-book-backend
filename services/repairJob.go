@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path"
+	"service-book/common/utils"
 	constErr "service-book/constants/errors"
 	"service-book/domains/dto"
 	models "service-book/domains/models/repair-job"
@@ -22,8 +23,12 @@ type RepairJobService struct {
 }
 
 type IRepairJobService interface {
+	GetAllWithPagination(context.Context, *dto.RepairJobRequestParam) (*utils.PaginatioResult, error)
 	GetAllWithoutPagination(context.Context) ([]dto.RepairJobResponse, error)
+	GetByUUID(context.Context, string) (*dto.RepairJobResponse, error)
 	Create(context.Context, *dto.RepairJobRequest) (*dto.RepairJobResponse, error)
+	Update(context.Context, string, *dto.UpdateRepairJobRequest) (*dto.RepairJobResponse, error)
+	Delete(context.Context, string) error
 }
 
 func NewRepairJobService(repository repositories.IRepositoryRegistry) IRepairJobService {
@@ -74,7 +79,7 @@ func (r *RepairJobService) processAndUploadImage(
 	ext := path.Ext(image.Filename)
 	fileName := fmt.Sprintf("%d-%s%s", time.Now().UnixNano(), uuid.NewString(), ext)
 
-	savedImg, err := r.repository.GetRepairJob().CreateImage(ctx, &models.RepairJobImage{
+	savedImg, err := repo.GetRepairJob().CreateImage(ctx, &models.RepairJobImage{
 		RepairJobID: repairJobID,
 		UUID:        uuid.New(),
 		FileName:    fileName,
@@ -117,6 +122,47 @@ func (r *RepairJobService) uploadImage(
 	return urls, nil
 }
 
+func (r *RepairJobService) GetAllWithPagination(
+	ctx context.Context,
+	param *dto.RepairJobRequestParam,
+) (
+	*utils.PaginatioResult,
+	error,
+) {
+	repairJobs, total, err := r.repository.GetRepairJob().FindAllWithPagination(ctx, param)
+	if err != nil {
+		return nil, err
+	}
+
+	repairJobResult := make([]dto.RepairJobResponse, 0, len(repairJobs))
+	for _, repairJob := range repairJobs {
+		repairJobResult = append(repairJobResult, dto.RepairJobResponse{
+			UUID:             repairJob.UUID,
+			Status:           repairJob.Status,
+			NameClient:       repairJob.NameClient,
+			PhoneNumber:      repairJob.PhoneNumber,
+			ItemType:         repairJob.ItemType,
+			IssueDescription: repairJob.IssueDescription,
+			Images:           repairJob.Images,
+			ReceivedAt:       repairJob.ReceivedAt,
+			UpdatedAt:        repairJob.UpdatedAt,
+			DeletedAt:        repairJob.DeletedAt,
+			IsDeleted:        repairJob.IsDeleted,
+		})
+	}
+
+	pagination := &utils.PaginationParam{
+		Count: int(total),
+		Page:  param.Page,
+		Limit: param.Limit,
+		Data:  repairJobResult,
+	}
+
+	res := utils.GeneratePagination(*pagination)
+
+	return &res, nil
+}
+
 func (r *RepairJobService) GetAllWithoutPagination(ctx context.Context) (
 	[]dto.RepairJobResponse,
 	error,
@@ -144,6 +190,29 @@ func (r *RepairJobService) GetAllWithoutPagination(ctx context.Context) (
 	}
 
 	return repairJobResults, nil
+}
+
+func (r *RepairJobService) GetByUUID(ctx context.Context, uuid string) (*dto.RepairJobResponse, error) {
+	repairJob, err := r.repository.GetRepairJob().FindByUUID(ctx, uuid)
+	if err != nil {
+		return nil, err
+	}
+
+	repairJobResult := dto.RepairJobResponse{
+		UUID:             repairJob.UUID,
+		Status:           repairJob.Status,
+		NameClient:       repairJob.NameClient,
+		PhoneNumber:      repairJob.PhoneNumber,
+		ItemType:         repairJob.ItemType,
+		IssueDescription: repairJob.IssueDescription,
+		Images:           repairJob.Images,
+		ReceivedAt:       repairJob.ReceivedAt,
+		UpdatedAt:        repairJob.UpdatedAt,
+		DeletedAt:        repairJob.DeletedAt,
+		IsDeleted:        repairJob.IsDeleted,
+	}
+
+	return &repairJobResult, nil
 }
 
 func (r *RepairJobService) Create(
@@ -175,7 +244,7 @@ func (r *RepairJobService) Create(
 			return err
 		}
 
-		imageUrls, err := r.uploadImage(ctx, txRepo, req.Images, repairJob.ID)
+		imageUrls, err = r.uploadImage(ctx, txRepo, req.Images, repairJob.ID)
 		if err != nil {
 			return err
 		}
@@ -205,4 +274,85 @@ func (r *RepairJobService) Create(
 	}
 
 	return res, nil
+}
+
+func (r *RepairJobService) Update(ctx context.Context,
+	uuidParam string,
+	req *dto.UpdateRepairJobRequest,
+) (*dto.RepairJobResponse, error) {
+	var (
+		repairJob *models.RepairJob
+		imageUrl  []string
+	)
+
+	err := r.repository.Transaction(ctx, func(txRepo repositories.IRepositoryRegistry) error {
+		var err error
+
+		repairJob, err = txRepo.GetRepairJob().FindByUUID(ctx, uuidParam)
+		if err != nil {
+			return err
+		}
+
+		if len(req.Images) == 0 {
+			imageUrl = repairJob.Images
+		} else {
+			imageUrl, err = r.uploadImage(ctx, txRepo, req.Images, repairJob.ID)
+			if err != nil {
+				return err
+			}
+		}
+
+		_, err = txRepo.GetRepairJob().Update(ctx, uuidParam, &models.RepairJob{
+			Status:           req.Status,
+			NameClient:       req.NameClient,
+			PhoneNumber:      req.PhoneNumber,
+			ItemType:         req.ItemType,
+			IssueDescription: req.IssueDescription,
+			Images:           imageUrl,
+		})
+
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	uuidParsed, _ := uuid.Parse(uuidParam)
+	res := &dto.RepairJobResponse{
+		UUID:             uuidParsed,
+		Status:           repairJob.Status,
+		NameClient:       repairJob.NameClient,
+		PhoneNumber:      repairJob.PhoneNumber,
+		ItemType:         repairJob.ItemType,
+		IssueDescription: repairJob.IssueDescription,
+		Images:           imageUrl,
+		ReceivedAt:       repairJob.ReceivedAt,
+		UpdatedAt:        repairJob.UpdatedAt,
+		DeletedAt:        repairJob.DeletedAt,
+		IsDeleted:        repairJob.IsDeleted,
+	}
+
+	return res, nil
+}
+
+func (r *RepairJobService) Delete(ctx context.Context, uuid string) error {
+	_, err := r.repository.GetRepairJob().FindByUUID(ctx, uuid)
+	if err != nil {
+		return err
+	}
+
+	err = r.repository.GetRepairJob().Delete(ctx, uuid)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -9,6 +9,7 @@ import (
 	constRepairJobErr "service-book/constants/errors/repairJobErr"
 	"service-book/domains/dto"
 	models "service-book/domains/models/repair-job"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -24,8 +25,8 @@ type IRepairJobRepository interface {
 	FindAllWithoutPagination(context.Context) ([]models.RepairJob, error)
 	FindByUUID(context.Context, string) (*models.RepairJob, error)
 	Create(context.Context, *models.RepairJob) (*models.RepairJob, error)
-	// Update(context.Context, string, *models.RepairJob) (*models.RepairJob, error)
-	// Delete(context.Context, string) error
+	Update(context.Context, string, *models.RepairJob) (*models.RepairJob, error)
+	Delete(context.Context, string) error
 
 	CreateImage(context.Context, *models.RepairJobImage) (*models.RepairJobImage, error)
 	FindImageByUUID(context.Context, string) (*models.RepairJobImage, error)
@@ -147,6 +148,46 @@ func (r *RepairJobRepository) Create(
 	}
 
 	return &repairJob, nil
+}
+
+func (r *RepairJobRepository) Update(ctx context.Context,
+	uuid string,
+	req *models.RepairJob,
+) (*models.RepairJob, error) {
+	repairJob := models.RepairJob{
+		Status:           req.Status,
+		NameClient:       req.NameClient,
+		PhoneNumber:      req.PhoneNumber,
+		ItemType:         req.ItemType,
+		IssueDescription: req.IssueDescription,
+		Images:           req.Images,
+	}
+
+	err := r.db.WithContext(ctx).Where("uuid = ?", uuid).Updates(&repairJob).Error
+	if err != nil {
+		return nil, commErr.WrapError(constErr.ErrSQLError)
+	}
+
+	return &repairJob, nil
+}
+
+func (r *RepairJobRepository) Delete(ctx context.Context, uuid string) error {
+	req := &models.RepairJob{}
+	now := time.Now()
+	err := r.db.WithContext(ctx).
+		Model(req).
+		Where("uuid = ?", uuid).
+		Updates(map[string]interface{}{
+			"isDeleted":  true,
+			"deleted_at": now,
+		}).
+		Error
+
+	if err != nil {
+		return commErr.WrapError(constErr.ErrSQLError)
+	}
+
+	return nil
 }
 
 func (r *RepairJobRepository) CreateImage(

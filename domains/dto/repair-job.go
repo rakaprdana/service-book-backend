@@ -19,12 +19,12 @@ type RepairJobRequest struct {
 }
 
 type UpdateRepairJobRequest struct {
-	UUID             uuid.UUID              `form:"uuid" validate:"required"`
+	UUID             string                 `form:"uuid"`
 	Status           constants.Status       `form:"status" validate:"required"`
-	NameClient       string                 `form:"clientName" validate:"required"`
-	PhoneNumber      string                 `form:"phoneNumber" validate:"required"`
-	ItemType         itemlist.ItemType      `form:"itemType" validate:"required"`
-	IssueDescription string                 `form:"issueDescription" validate:"required"`
+	NameClient       string                 `form:"nameClient"`
+	PhoneNumber      string                 `form:"phoneNumber"`
+	ItemType         itemlist.ItemType      `form:"itemType"`
+	IssueDescription string                 `form:"issueDescription"`
 	Images           []multipart.FileHeader `form:"images"`
 }
 
@@ -36,10 +36,10 @@ type RepairJobResponse struct {
 	ItemType         itemlist.ItemType `json:"itemType"`
 	IssueDescription string            `json:"issueDescription"`
 	Images           []string          `json:"images"`
-	ReceivedAt       *time.Time        `json:"receivedAt"`
-	UpdatedAt        *time.Time        `json:"updatedAt"`
-	DeletedAt        *gorm.DeletedAt   `json:"deletedAt"`
-	IsDeleted        bool              `json:"isDeleted"`
+	ReceivedAt       *time.Time        `json:"received_at"`
+	UpdatedAt        *time.Time        `json:"updated_at"`
+	DeletedAt        *gorm.DeletedAt   `json:"deleted_at"`
+	IsDeleted        bool              `json:"is_deleted"`
 }
 
 type RepairJobDetailResponse struct {
