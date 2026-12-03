@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	commErr "service-book/common/errors"
+	"service-book/constants"
 	constErr "service-book/constants/errors"
 	constRepairJobErr "service-book/constants/errors/repairJobErr"
 	"service-book/domains/dto"
@@ -135,6 +136,7 @@ func (r *RepairJobRepository) Create(
 ) {
 	repairJob := models.RepairJob{
 		UUID:             uuid.New(),
+		Status:           constants.StatusDiterima,
 		NameClient:       req.NameClient,
 		PhoneNumber:      req.PhoneNumber,
 		ItemType:         req.ItemType,

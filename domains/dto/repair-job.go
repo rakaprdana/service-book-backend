@@ -20,7 +20,7 @@ type RepairJobRequest struct {
 
 type UpdateRepairJobRequest struct {
 	UUID             string                 `form:"uuid"`
-	Status           constants.Status       `form:"status" validate:"required"`
+	Status           constants.Status       `form:"status" validate:"required,oneof=DITERIMA DIKERJAKAN SELESAI BATAL"`
 	NameClient       string                 `form:"nameClient"`
 	PhoneNumber      string                 `form:"phoneNumber"`
 	ItemType         itemlist.ItemType      `form:"itemType"`

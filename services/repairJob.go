@@ -321,10 +321,6 @@ func (r *RepairJobService) Update(ctx context.Context,
 		return nil, err
 	}
 
-	if err != nil {
-		return nil, err
-	}
-
 	uuidParsed, _ := uuid.Parse(uuidParam)
 	res := &dto.RepairJobResponse{
 		UUID:             uuidParsed,

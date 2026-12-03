@@ -97,15 +97,19 @@ func (r *RepairJobController) GetAllWithoutPagination(ctx *gin.Context) {
 
 func (r *RepairJobController) GetByUUID(ctx *gin.Context) {
 	result, err := r.service.GetRepairJob().GetByUUID(ctx, ctx.Param("uuid"))
+
 	if err != nil {
+		errMessage := http.StatusText(http.StatusNotFound)
+		errResponse := commErr.ErrValidationResponse(err)
 		responses.HttpResponse(responses.ParamHTTPResp{
-			Code: http.StatusBadGateway,
-			Err:  err,
-			Gin:  ctx,
+			Code:    http.StatusNotFound,
+			Err:     err,
+			Message: &errMessage,
+			Data:    errResponse,
+			Gin:     ctx,
 		})
 		return
 	}
-
 	responses.HttpResponse(responses.ParamHTTPResp{
 		Code: http.StatusOK,
 		Data: result,

@@ -17,7 +17,7 @@ type RepairJob struct {
 	PhoneNumber      string            `gorm:"type:varchar(20);not null"`
 	ItemType         itemlist.ItemType `gorm:"type:text;not null"`
 	IssueDescription string            `gorm:"type:varchar(255);not null"`
-	Status           constants.Status  `gorm:"text;not null;default:'DITERIMA'"`
+	Status           constants.Status  `gorm:"text;not null;"`
 	Images           pq.StringArray    `gorm:"type:text[];"`
 	ReceivedAt       *time.Time        `gorm:"autoCreateTime"`
 	UpdatedAt        *time.Time
