@@ -38,7 +38,7 @@ func NewRepairJobService(repository repositories.IRepositoryRegistry) IRepairJob
 }
 
 func (r RepairJobService) validateUpload(images []multipart.FileHeader) error {
-	if images == nil || len(images) == 0 {
+	if len(images) == 0 {
 		return constErr.ErrInvalidUploadFile
 	}
 
@@ -302,7 +302,7 @@ func (r *RepairJobService) Update(ctx context.Context,
 			}
 		}
 
-		_, err = txRepo.GetRepairJob().Update(ctx, uuidParam, &models.RepairJob{
+		repairJob, err = txRepo.GetRepairJob().Update(ctx, uuidParam, &models.RepairJob{
 			Status:           req.Status,
 			NameClient:       req.NameClient,
 			PhoneNumber:      req.PhoneNumber,
